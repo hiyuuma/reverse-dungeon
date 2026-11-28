@@ -14,7 +14,7 @@
 | 2 | 本実装 | index.html / style.css / game.js / tests/run_tests.js | 完了（Devin 2セッション、VM再起動で1回中断→継続復旧） |
 | 3 | 検収 | Muse 独立検証 | 完了（テスト7/7再実行PASS、CDPで実プレイ確認、スクリーンショット docs/shots/） |
 | 4 | 磨き | Command Code | 完了（ダーク石造りテーマ、style.cssのみ、commit 9dcbff5） |
-| 5 | 仕上げ | private GitHub push、完了報告 | 実施中 |
+| 5 | 仕上げ | private GitHub push、完了報告 | 完了（hiyuuma/reverse-dungeon、PRIVATE確認済み） |
 
 ## Log
 - 2026-11-28 14:17 計画承認。workspace 作成、Devin workspace trust 登録済み。
