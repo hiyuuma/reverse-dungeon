@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>勇者御一行、接客中</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app" class="app-shell">
+    <header class="topbar" aria-label="経営状況"></header>
+    <section class="game-layout">
+      <section class="board-panel" aria-labelledby="board-title">
+        <h1 id="board-title">ダンジョン</h1>
+        <div id="dungeon-grid" class="dungeon-grid" role="grid" aria-label="ダンジョン盤面"></div>
+      </section>
+      <aside class="control-panel" aria-label="経営操作">
+        <section aria-labelledby="palette-title">
+          <h2 id="palette-title">配置</h2>
+          <div id="palette" class="palette"></div>
+        </section>
+        <section aria-labelledby="actions-title">
+          <h2 id="actions-title">行動</h2>
+          <div class="actions">
+            <button id="phase-button" type="button">侵攻開始</button>
+            <button id="roar-button" type="button">魔王の咆哮</button>
+          </div>
+        </section>
+        <section aria-labelledby="log-title">
+          <h2 id="log-title">実況</h2>
+          <ol id="log-list" class="log-list"></ol>
+        </section>
+      </aside>
+    </section>
+  </main>
+  <dialog id="result-dialog" aria-labelledby="result-title" closedby="none">
+    <h1 id="result-title"></h1>
+    <p id="result-detail"></p>
+    <form method="dialog">
+      <button id="restart-button" value="restart" autofocus>もう一度遊ぶ</button>
+    </form>
+  </dialog>
+  <script src="game.js"></script>
+</body>
+</html>
