@@ -9,12 +9,15 @@
 ## Stages
 | # | Stage | Expected output | Status |
 |---|-------|-----------------|--------|
-| 0 | 仕様・台帳 | docs/DESIGN.md, docs/LEDGER.md | Muse 作成中 |
-| 1 | スモークテスト | smoke.txt に SWE-2.1 の一文＋git commit | 未 |
-| 2 | 本実装 | index.html / style.css / game.js / tests/run_tests.js 全PASS | 未 |
-| 3 | 検収 | Muse 独立検証、スクリーンショット | 未 |
-| 4 | 磨き | 必要なら Command Code | 未判定 |
-| 5 | 仕上げ | private GitHub push、完了報告 | 未 |
+| 0 | 仕様・台帳 | docs/DESIGN.md, docs/LEDGER.md | 完了 |
+| 1 | スモークテスト | smoke.txt | 完了（約13秒） |
+| 2 | 本実装 | index.html / style.css / game.js / tests/run_tests.js | 完了（Devin 2セッション、VM再起動で1回中断→継続復旧） |
+| 3 | 検収 | Muse 独立検証 | 完了（テスト7/7再実行PASS、CDPで実プレイ確認、スクリーンショット docs/shots/） |
+| 4 | 磨き | Command Code | 完了（ダーク石造りテーマ、style.cssのみ、commit 9dcbff5） |
+| 5 | 仕上げ | private GitHub push、完了報告 | 実施中 |
 
 ## Log
 - 2026-11-28 14:17 計画承認。workspace 作成、Devin workspace trust 登録済み。
+- 2026-11-28 14:28 VM再起動でDevinセッション中断。コミット＋未コミット変更から復旧、継続プロンプトで再投入。
+- 2026-11-28 14:44 Devin完了（7/7 PASS自己申告）。司令塔検収：テスト独立再実行PASS、headless Chromium撮影、CDPで配置→侵攻を実操作（配置で金150→20、宝箱で盗賊が足止め・金-15・口コミ+1、ゴブリン攻撃ログを確認）。
+- 2026-11-28 14:53 Command Code磨き完了（9dcbff5）。以後テストも7/7 PASS維持。
