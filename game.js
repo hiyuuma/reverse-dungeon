@@ -44,23 +44,23 @@
 
   const HERO_CLASSES = {
     warrior: {
-      name: '戦士', personality: '突撃', symbol: '⚔', baseHp: 72, attack: 12,
+      name: '戦士', personality: '突撃', symbol: '戦', baseHp: 72, attack: 12,
       trapFactor: 0.65, color: '#8f2f2f'
     },
     priest: {
-      name: '僧侶', personality: '慎重', symbol: '✚', baseHp: 56, attack: 7,
+      name: '僧侶', personality: '慎重', symbol: '僧', baseHp: 56, attack: 7,
       trapFactor: 1, color: '#315f8c'
     },
     rogue: {
-      name: '盗賊', personality: '強欲', symbol: '◆', baseHp: 50, attack: 9,
+      name: '盗賊', personality: '強欲', symbol: '盗', baseHp: 50, attack: 9,
       trapFactor: 1, color: '#6d5420'
     },
     mage: {
-      name: '魔法使い', personality: '臆病', symbol: '✦', baseHp: 44, attack: 14,
+      name: '魔法使い', personality: '臆病', symbol: '魔', baseHp: 44, attack: 14,
       trapFactor: 1, color: '#633a86'
     },
     novice: {
-      name: '見習い勇者', personality: '金払い良好', symbol: '○', baseHp: 38, attack: 5,
+      name: '見習い勇者', personality: '金払い良好', symbol: '見', baseHp: 38, attack: 5,
       trapFactor: 1, color: '#287058'
     }
   };
@@ -228,7 +228,6 @@
   function createHero(className, index, level) {
     const def = HERO_CLASSES[className];
     const maxHp = def.baseHp + Math.max(0, level - 1) * 10;
-    const spawnRows = [2, 1, 3, 4];
     return {
       id: className + '-' + index + '-' + level,
       className,
@@ -236,7 +235,7 @@
       personality: def.personality,
       symbol: def.symbol,
       x: ENTRANCE.x,
-      y: spawnRows[index % spawnRows.length],
+      y: ENTRANCE.y,
       hp: maxHp,
       maxHp,
       attack: def.attack + Math.max(0, level - 1) * 2,
@@ -417,6 +416,7 @@
       for (let x = 0; x < WIDTH; x += 1) {
         const cell = state.grid[y][x];
         if (!cell || cell.type !== 'chest' || cell.used) continue;
+        if (!findPath(state.grid, hero, { x, y })) continue;
         const distance = manhattan(hero, { x, y });
         if (distance < bestDistance) {
           bestDistance = distance;
@@ -635,6 +635,226 @@
     return true;
   }
 
+
+  function mount(document) {
+    let state = createInitialState();
+    let selectedType = 'pit';
+    let timer = null;
+
+    const topbar = document.querySelector('.topbar');
+    const gridElement = document.getElementById('dungeon-grid');
+    const paletteElement = document.getElementById('palette');
+    const phaseButton = document.getElementById('phase-button');
+    const roarButton = document.getElementById('roar-button');
+    const logList = document.getElementById('log-list');
+    const resultDialog = document.getElementById('result-dialog');
+    const resultTitle = document.getElementById('result-title');
+    const resultDetail = document.getElementById('result-detail');
+    const restartButton = document.getElementById('restart-button');
+
+    function el(tagName, className, text) {
+      const node = document.createElement(tagName);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function renderTopbar() {
+      topbar.textContent = '';
+      const stats = [
+        ['ウェーブ', state.wave + ' / 3'],
+        ['金', state.gold + 'G'],
+        ['魔力', state.mana],
+        ['魔王HP', state.demonHp + ' / 3'],
+        ['危険度', state.danger],
+        ['口コミ', state.buzz]
+      ];
+      for (const pair of stats) {
+        const item = el('div', 'stat');
+        item.append(el('span', 'stat-label', pair[0]));
+        item.append(el('strong', 'stat-value', String(pair[1])));
+        topbar.append(item);
+      }
+    }
+
+    function tileDescription(x, y) {
+      if (samePos({ x, y }, ENTRANCE)) return '入口';
+      if (samePos({ x, y }, BOSS_ROOM)) return '魔王の間';
+      const cell = state.grid[y][x];
+      if (!cell) return '空きマス';
+      const def = TILE_TYPES[cell.type];
+      return def.name + (cell.used ? '（使用済み）' : '');
+    }
+
+    function createHeroToken(hero) {
+      const token = el('span', 'hero-token hero-' + hero.className);
+      token.title = hero.name + ' HP ' + hero.hp + '/' + hero.maxHp;
+      const symbol = el('span', 'hero-symbol', hero.symbol);
+      const bar = el('span', 'hero-hp');
+      const fill = el('span', 'hero-hp-fill');
+      fill.style.inlineSize = Math.max(0, Math.round(hero.hp / hero.maxHp * 100)) + '%';
+      bar.append(fill);
+      token.append(symbol, bar);
+      return token;
+    }
+
+    function renderGrid() {
+      gridElement.textContent = '';
+      for (let y = 0; y < HEIGHT; y += 1) {
+        for (let x = 0; x < WIDTH; x += 1) {
+          const cell = state.grid[y][x];
+          const tile = el('button', 'tile', '');
+          tile.type = 'button';
+          tile.setAttribute('role', 'gridcell');
+          tile.setAttribute('aria-label', (y + 1) + '行' + (x + 1) + '列、' + tileDescription(x, y));
+
+          if (samePos({ x, y }, ENTRANCE)) tile.classList.add('tile-entrance');
+          if (samePos({ x, y }, BOSS_ROOM)) tile.classList.add('tile-boss');
+          if (cell) {
+            tile.classList.add('tile-' + cell.type);
+            if (cell.used) tile.classList.add('tile-used');
+          }
+
+          const marker = el('span', 'tile-marker');
+          if (samePos({ x, y }, ENTRANCE)) marker.textContent = '入';
+          else if (samePos({ x, y }, BOSS_ROOM)) marker.textContent = '魔';
+          else if (cell) marker.textContent = TILE_TYPES[cell.type].symbol;
+          else marker.textContent = '';
+          tile.append(marker);
+
+          if (cell && cell.type === 'goblin') {
+            tile.append(el('span', 'tile-note', 'HP' + cell.hp));
+          } else if (cell && cell.used) {
+            tile.append(el('span', 'tile-note', '済'));
+          }
+
+          const heroesHere = state.heroes.filter(function (hero) {
+            return hero.alive && !hero.escaped && !hero.reached && hero.x === x && hero.y === y;
+          });
+          if (heroesHere.length) {
+            const stack = el('span', 'hero-stack');
+            for (const hero of heroesHere) stack.append(createHeroToken(hero));
+            tile.append(stack);
+          }
+
+          tile.addEventListener('click', function () {
+            if (state.phase !== 'placement') return;
+            const result = placeTile(state, x, y, selectedType);
+            if (!result.ok) addLog(state, result.reason);
+            render();
+          });
+          gridElement.append(tile);
+        }
+      }
+    }
+
+    function renderPalette() {
+      paletteElement.textContent = '';
+      for (const type of Object.keys(TILE_TYPES)) {
+        const def = TILE_TYPES[type];
+        if (!def.palette) continue;
+        const button = el('button', 'palette-item', '');
+        button.type = 'button';
+        button.classList.toggle('selected', selectedType === type);
+        button.setAttribute('aria-pressed', selectedType === type ? 'true' : 'false');
+        const heading = el('span', 'palette-heading');
+        heading.append(el('span', 'palette-symbol', def.symbol));
+        heading.append(el('span', 'palette-name', def.name));
+        heading.append(el('span', 'palette-cost', def.cost + 'G'));
+        button.append(heading);
+        button.append(el('span', 'palette-description', def.short));
+        button.addEventListener('click', function () {
+          selectedType = type;
+          render();
+        });
+        paletteElement.append(button);
+      }
+    }
+
+    function renderControls() {
+      if (state.phase === 'placement') {
+        phaseButton.textContent = '侵攻開始';
+        phaseButton.disabled = false;
+      } else if (state.phase === 'invasion') {
+        phaseButton.textContent = '侵攻中';
+        phaseButton.disabled = true;
+      } else {
+        phaseButton.textContent = '終了';
+        phaseButton.disabled = true;
+      }
+      roarButton.textContent = '魔王の咆哮（魔力20）';
+      roarButton.disabled = state.phase !== 'invasion' || state.roarUsed || state.mana < 20;
+    }
+
+    function renderLog() {
+      logList.textContent = '';
+      const entries = state.log.slice(-8).reverse();
+      for (const entry of entries) {
+        const item = el('li', 'log-entry');
+        const meta = entry.turn > 0 ? 'W' + entry.wave + ' T' + entry.turn : 'W' + entry.wave;
+        item.append(el('span', 'log-meta', meta));
+        item.append(el('span', 'log-text', entry.text));
+        logList.append(item);
+      }
+    }
+
+    function renderResult() {
+      if (state.phase !== 'ended') return;
+      const clear = state.result === 'clear';
+      resultTitle.textContent = clear ? 'クリア' : 'ゲームオーバー';
+      resultDetail.textContent = 'スコア ' + state.score + '（残金' + state.gold + '、魔力' + state.mana + '、討伐' + state.kills + '）';
+      if (!resultDialog.open) resultDialog.showModal();
+    }
+
+    function syncTimer() {
+      if (state.phase === 'invasion' && timer === null) {
+        timer = window.setInterval(function () {
+          tickInvasion(state);
+          render();
+        }, 720);
+      } else if (state.phase !== 'invasion' && timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    function render() {
+      renderTopbar();
+      renderGrid();
+      renderPalette();
+      renderControls();
+      renderLog();
+      syncTimer();
+      renderResult();
+    }
+
+    phaseButton.addEventListener('click', function () {
+      if (startInvasion(state)) render();
+      else render();
+    });
+
+    roarButton.addEventListener('click', function () {
+      if (!useRoar(state)) addLog(state, '咆哮はまだ使えない。');
+      render();
+    });
+
+    resultDialog.addEventListener('cancel', function (event) {
+      event.preventDefault();
+    });
+
+    restartButton.addEventListener('click', function () {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+      state = createInitialState();
+      selectedType = 'pit';
+      render();
+    });
+
+    render();
+  }
+
   const api = {
     WIDTH,
     HEIGHT,
@@ -669,7 +889,7 @@
     tickInvasion,
     useRoar,
     calcScore,
-    mount: null
+    mount
   };
 
   return api;
