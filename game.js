@@ -59,6 +59,24 @@
     novice: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.6v5c0 5-3 8.5-7 10.4-4-1.9-7-5.4-7-10.4v-5z" fill="#3E9670"/><path d="M12 5.6l4.5 1.7v3.5c0 3.4-2 5.9-4.5 7.3-2.5-1.4-4.5-3.9-4.5-7.3V7.3z" fill="#DFF2E9"/></svg>'
   };
 
+  const TILE_IMAGES = {
+    pit: { src: 'assets/img/fac-pitfall.jpg', alt: '落とし穴のイラスト' },
+    poison: { src: 'assets/img/fac-poison.jpg', alt: '毒霧の部屋のイラスト' },
+    chest: { src: 'assets/img/fac-chest.jpg', alt: '宝箱部屋のイラスト' },
+    goblin: { src: 'assets/img/fac-goblin.jpg', alt: 'ゴブリン詰所のイラスト' },
+    spring: { src: 'assets/img/fac-fountain.jpg', alt: '回復の泉のイラスト' },
+    entrance: { src: 'assets/img/fac-entrance.jpg', alt: '入口のイラスト' },
+    boss: { src: 'assets/img/fac-boss.jpg', alt: '魔王の間のイラスト' }
+  };
+
+  const HERO_IMAGES = {
+    warrior: { src: 'assets/img/hero-warrior.jpg', alt: '戦士の勇者イラスト' },
+    priest: { src: 'assets/img/hero-priest.jpg', alt: '僧侶の勇者イラスト' },
+    rogue: { src: 'assets/img/hero-thief.jpg', alt: '盗賊の勇者イラスト' },
+    mage: { src: 'assets/img/hero-mage.jpg', alt: '魔法使いの勇者イラスト' },
+    novice: { src: 'assets/img/hero-apprentice.jpg', alt: '見習い勇者のイラスト' }
+  };
+
   const HERO_CLASSES = {
     warrior: {
       name: '戦士', personality: '突撃', symbol: '戦', baseHp: 72, attack: 12,
@@ -858,6 +876,27 @@
       return node;
     }
 
+    function appendArt(container, imageDef, fallbackHtml, extraClass) {
+      const fallback = el('span', 'art-fallback');
+      fallback.innerHTML = fallbackHtml || '';
+      fallback.hidden = true;
+      if (!imageDef) {
+        fallback.hidden = false;
+        container.append(fallback);
+        return;
+      }
+      const image = document.createElement('img');
+      image.className = 'art-image' + (extraClass ? ' ' + extraClass : '');
+      image.alt = imageDef.alt;
+      image.decoding = 'async';
+      image.addEventListener('error', function () {
+        image.hidden = true;
+        fallback.hidden = false;
+      }, { once: true });
+      image.src = imageDef.src;
+      container.append(image, fallback);
+    }
+
     function renderTopbar() {
       topbar.textContent = '';
       const stats = [
@@ -906,7 +945,7 @@
       const token = el('span', 'hero-token hero-' + hero.className);
       token.title = hero.name + ' HP ' + hero.hp + '/' + hero.maxHp;
       const symbol = el('span', 'hero-symbol');
-      symbol.innerHTML = ICONS[hero.className] || '';
+      appendArt(symbol, HERO_IMAGES[hero.className], ICONS[hero.className] || '', 'hero-art');
       const bar = el('span', 'hero-hp');
       const fill = el('span', 'hero-hp-fill');
       fill.style.inlineSize = Math.max(0, Math.round(hero.hp / hero.maxHp * 100)) + '%';
@@ -940,9 +979,9 @@
           }
 
           const marker = el('span', 'tile-marker');
-          if (samePos({ x, y }, ENTRANCE)) marker.innerHTML = ICONS.entrance;
-          else if (samePos({ x, y }, BOSS_ROOM)) marker.innerHTML = ICONS.boss;
-          else if (cell) marker.innerHTML = ICONS[cell.type] || '';
+          if (samePos({ x, y }, ENTRANCE)) appendArt(marker, TILE_IMAGES.entrance, ICONS.entrance, 'tile-art');
+          else if (samePos({ x, y }, BOSS_ROOM)) appendArt(marker, TILE_IMAGES.boss, ICONS.boss, 'tile-art');
+          else if (cell) appendArt(marker, TILE_IMAGES[cell.type], ICONS[cell.type] || '', 'tile-art');
           tile.append(marker);
 
           if (samePos({ x, y }, ENTRANCE)) tile.append(el('span', 'tile-caption', '玄関'));
@@ -1058,7 +1097,7 @@
         button.setAttribute('aria-pressed', selectedType === type ? 'true' : 'false');
         const heading = el('span', 'palette-heading');
         const symbolWrap = el('span', 'palette-symbol');
-        symbolWrap.innerHTML = ICONS[type] || '';
+        appendArt(symbolWrap, TILE_IMAGES[type], ICONS[type] || '', 'palette-art');
         heading.append(symbolWrap);
         heading.append(el('span', 'palette-name', def.name));
         heading.append(el('span', 'palette-cost', def.cost + 'G'));

@@ -663,22 +663,51 @@ h2 {
 }
 
 .tile-used .tile-marker {
-  opacity: 0.5;
-  filter: saturate(0.7);
+  opacity: 0.72;
+}
+
+.tile-used .tile-art {
+  filter: saturate(0.35);
 }
 
 .tile-marker {
+  position: absolute;
+  inset: 2px;
   display: grid;
   place-items: center;
-  inline-size: 72%;
-  block-size: 72%;
+  overflow: hidden;
+  border-radius: inherit;
   line-height: 1;
+  pointer-events: none;
 }
 
-.tile-marker svg {
+.art-image,
+.art-fallback {
   display: block;
   inline-size: 100%;
   block-size: 100%;
+}
+
+.art-fallback {
+  display: grid;
+  place-items: center;
+}
+
+.art-fallback[hidden],
+.art-image[hidden] {
+  display: none;
+}
+
+.tile-art {
+  object-fit: cover;
+  object-position: center;
+  border-radius: inherit;
+}
+
+.tile-marker .art-fallback svg {
+  display: block;
+  inline-size: 72%;
+  block-size: 72%;
   filter: drop-shadow(0 1px 1px rgba(120, 70, 30, 0.22));
 }
 
@@ -750,6 +779,7 @@ h2 {
   place-items: center;
   inline-size: 20px;
   block-size: 20px;
+  overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 50%;
   box-shadow:
@@ -758,7 +788,13 @@ h2 {
     0 1px 3px rgba(120, 75, 40, 0.35);
 }
 
-.hero-symbol svg {
+.hero-art {
+  object-fit: cover;
+  object-position: center;
+  border-radius: 50%;
+}
+
+.hero-symbol .art-fallback svg {
   display: block;
   inline-size: 14px;
   block-size: 14px;
@@ -896,17 +932,23 @@ h2 {
 .palette-symbol {
   display: grid;
   place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: 32px;
+  block-size: 32px;
   flex: 0 0 auto;
-  border-radius: 50%;
+  overflow: hidden;
+  border-radius: 9px;
   background: linear-gradient(180deg, #FFFFFF, #FFF0DC);
   border: 1px solid var(--line-soft);
   box-shadow: 0 1px 3px rgba(170, 110, 60, 0.16);
   transition: background 140ms ease-out, border-color 140ms ease-out;
 }
 
-.palette-symbol svg {
+.palette-art {
+  object-fit: cover;
+  object-position: center;
+}
+
+.palette-symbol .art-fallback svg {
   display: block;
   inline-size: 20px;
   block-size: 20px;
