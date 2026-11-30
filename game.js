@@ -812,9 +812,13 @@
     const resultTitle = document.getElementById('result-title');
     const resultDetail = document.getElementById('result-detail');
     const restartButton = document.getElementById('restart-button');
-    const continueDialog = document.getElementById('continue-dialog');
-    const continueButton = document.getElementById('continue-button');
-    const newGameButton = document.getElementById('new-game-button');
+    const appShell = document.getElementById('app');
+    const titleScreen = document.getElementById('title-screen');
+    const titleStart = document.getElementById('title-start');
+    const titleContinue = document.getElementById('title-continue');
+    const titleHelp = document.getElementById('title-help');
+    const helpDialog = document.getElementById('help-dialog');
+    const helpButton = document.getElementById('help-button');
     let storage = null;
     try {
       storage = window.localStorage;
@@ -1035,29 +1039,36 @@
       render();
     });
 
-    const savedState = loadGame(storage);
-    if (savedState && continueDialog) {
-      continueDialog.addEventListener('cancel', function (event) {
-        event.preventDefault();
-      });
-      continueButton.addEventListener('click', function () {
-        state = savedState;
-        selectedType = 'pit';
-        lastPhase = state.phase;
-        render();
-      });
-      newGameButton.addEventListener('click', function () {
-        clearSave(storage);
-        state = createInitialState();
-        selectedType = 'pit';
-        lastPhase = state.phase;
-        render();
-      });
-      render();
-      if (!continueDialog.open) continueDialog.showModal();
-    } else {
+    function openHelp() {
+      if (helpDialog && !helpDialog.open) helpDialog.showModal();
+    }
+
+    function enterGame(nextState) {
+      state = nextState;
+      selectedType = 'pit';
+      lastPhase = state.phase;
+      if (appShell) appShell.hidden = false;
+      if (titleScreen) titleScreen.classList.add('is-hidden');
       render();
     }
+
+    const savedState = loadGame(storage);
+    if (titleContinue) {
+      titleContinue.disabled = !savedState;
+      titleContinue.addEventListener('click', function () {
+        enterGame(savedState || createInitialState());
+      });
+    }
+    if (titleStart) {
+      titleStart.addEventListener('click', function () {
+        if (savedState) clearSave(storage);
+        enterGame(createInitialState());
+      });
+    }
+    if (titleHelp) titleHelp.addEventListener('click', openHelp);
+    if (helpButton) helpButton.addEventListener('click', openHelp);
+
+    render();
   }
 
   const api = {
