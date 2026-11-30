@@ -223,6 +223,28 @@
     return { ok: true, reason: '' };
   }
 
+  function canRemoveAt(state, x, y) {
+    if (state.phase !== 'placement') return { ok: false, reason: '配置フェイズではありません' };
+    if (!inBounds(x, y)) return { ok: false, reason: '盤面の外です' };
+    if (isFixedCell(x, y)) return { ok: false, reason: '入口と魔王の間は撤去できません' };
+    const cell = state.grid[y][x];
+    if (!cell) return { ok: false, reason: '撤去できる施設がありません' };
+    if (cell.used) return { ok: false, reason: '使用済みの施設は撤去できません' };
+    return { ok: true, reason: '' };
+  }
+
+  function removeTile(state, x, y) {
+    const verdict = canRemoveAt(state, x, y);
+    if (!verdict.ok) return verdict;
+    const cell = state.grid[y][x];
+    const def = TILE_TYPES[cell.type];
+    const refund = Math.floor(def.cost / 2);
+    state.grid[y][x] = null;
+    state.gold += refund;
+    addLog(state, def.name + 'を撤去した（+' + refund + 'G返金）。');
+    return { ok: true, reason: '', refund };
+  }
+
   function serializeState(state) {
     const grid = [];
     for (let y = 0; y < HEIGHT; y += 1) {
@@ -832,7 +854,8 @@
       const cell = state.grid[y][x];
       if (!cell) return '空きマス';
       const def = TILE_TYPES[cell.type];
-      return def.name + (cell.used ? '（使用済み）' : '');
+      if (cell.used) return def.name + '（使用済み。撤去不可）';
+      return def.name + '（クリックで撤去、50%返金）';
     }
 
     function createHeroToken(hero) {
@@ -855,7 +878,9 @@
           const tile = el('button', 'tile', '');
           tile.type = 'button';
           tile.setAttribute('role', 'gridcell');
-          tile.setAttribute('aria-label', (y + 1) + '行' + (x + 1) + '列、' + tileDescription(x, y));
+          const description = tileDescription(x, y);
+          tile.setAttribute('aria-label', (y + 1) + '行' + (x + 1) + '列、' + description);
+          tile.title = description;
 
           if (samePos({ x, y }, ENTRANCE)) tile.classList.add('tile-entrance');
           if (samePos({ x, y }, BOSS_ROOM)) tile.classList.add('tile-boss');
@@ -888,7 +913,7 @@
 
           tile.addEventListener('click', function () {
             if (state.phase !== 'placement') return;
-            const result = placeTile(state, x, y, selectedType);
+            const result = cell ? removeTile(state, x, y) : placeTile(state, x, y, selectedType);
             if (!result.ok) addLog(state, result.reason);
             render();
           });
@@ -1054,6 +1079,8 @@
     isReachable,
     canPlaceAt,
     placeTile,
+    canRemoveAt,
+    removeTile,
     SAVE_VERSION,
     SAVE_KEY,
     serializeState,

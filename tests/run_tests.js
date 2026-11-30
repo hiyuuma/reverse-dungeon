@@ -139,6 +139,30 @@ test('セーブ/ロード: 壊れたデータや形式違いは例外なく新�
   assert.strictEqual(game.loadGame(storage), null);
 });
 
+
+test('施設撤去: コストの50%が返金され、そのマスが空になる', function () {
+  const state = game.createInitialState();
+  assert.strictEqual(game.placeTile(state, 2, 1, 'poison').ok, true);
+  const beforeGold = state.gold;
+  const result = game.removeTile(state, 2, 1);
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.refund, 25);
+  assert.strictEqual(state.gold, beforeGold + 25);
+  assert.strictEqual(state.grid[1][2], null);
+});
+
+test('施設撤去: 使用済みの施設は撤去できない', function () {
+  const state = game.createInitialState();
+  assert.strictEqual(game.placeTile(state, 2, 1, 'pit').ok, true);
+  state.grid[1][2].used = true;
+  const beforeGold = state.gold;
+  const result = game.removeTile(state, 2, 1);
+  assert.strictEqual(result.ok, false);
+  assert.match(result.reason, /使用済み/);
+  assert.strictEqual(state.gold, beforeGold);
+  assert.strictEqual(state.grid[1][2].type, 'pit');
+});
+
 if (process.exitCode) {
   console.error('\n' + passed + '件 PASS、失敗あり');
 } else {

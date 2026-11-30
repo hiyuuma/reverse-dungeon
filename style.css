@@ -481,6 +481,13 @@ h2 {
   line-height: 1.55;
 }
 
+.palette-help {
+  margin: 10px 0 0;
+  color: #c8b896;
+  font-size: 0.74rem;
+  line-height: 1.6;
+}
+
 .actions {
   display: grid;
   gap: 10px;
