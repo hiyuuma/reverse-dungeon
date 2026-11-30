@@ -90,6 +90,55 @@ test('配置拒否: 通路を完全に塞ぐ配置は拒否される', function 
   assert.strictEqual(state.grid[game.HEIGHT - 1][3], null);
 });
 
+
+function createStorageStub() {
+  const data = new Map();
+  return {
+    getItem: function (key) { return data.has(key) ? data.get(key) : null; },
+    setItem: function (key, value) { data.set(key, String(value)); },
+    removeItem: function (key) { data.delete(key); }
+  };
+}
+
+test('セーブ/ロード: 金・ウェーブ・盤面配置が復元される', function () {
+  const storage = createStorageStub();
+  const state = game.createInitialState();
+  state.gold = 222;
+  state.wave = 2;
+  state.mana = 30;
+  state.danger = 4;
+  state.buzz = 2;
+  state.demonHp = 2;
+  state.kills = 5;
+  state.grid[1][2] = game.makeCell('poison');
+  state.grid[3][4] = game.makeCell('chest');
+  state.grid[3][4].used = true;
+  assert.strictEqual(game.saveGame(state, storage), true);
+
+  const restored = game.loadGame(storage);
+  assert.ok(restored, 'ロードできる');
+  assert.strictEqual(restored.gold, 222);
+  assert.strictEqual(restored.wave, 2);
+  assert.strictEqual(restored.mana, 30);
+  assert.strictEqual(restored.grid[1][2].type, 'poison');
+  assert.strictEqual(restored.grid[3][4].type, 'chest');
+  assert.strictEqual(restored.grid[3][4].used, true);
+  assert.strictEqual(restored.phase, 'placement');
+});
+
+test('セーブ/ロード: 壊れたデータや形式違いは例外なく新規開始扱いになる', function () {
+  const storage = createStorageStub();
+  storage.setItem(game.SAVE_KEY, '{broken json');
+  assert.doesNotThrow(function () { game.loadGame(storage); });
+  assert.strictEqual(game.loadGame(storage), null);
+
+  storage.setItem(game.SAVE_KEY, JSON.stringify({ version: 999, state: {} }));
+  assert.strictEqual(game.loadGame(storage), null);
+
+  storage.setItem(game.SAVE_KEY, JSON.stringify({ version: game.SAVE_VERSION, state: null }));
+  assert.strictEqual(game.loadGame(storage), null);
+});
+
 if (process.exitCode) {
   console.error('\n' + passed + '件 PASS、失敗あり');
 } else {

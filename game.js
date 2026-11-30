@@ -15,6 +15,8 @@
   const ENTRANCE = { x: 0, y: 2 };
   const BOSS_ROOM = { x: WIDTH - 1, y: 2 };
   const MAX_LOG = 100;
+  const SAVE_VERSION = 1;
+  const SAVE_KEY = 'reverse-dungeon-save-v1';
 
   const TILE_TYPES = {
     pit: {
@@ -219,6 +221,143 @@
     state.gold -= def.cost;
     addLog(state, def.name + 'を配置した（-' + def.cost + 'G）。');
     return { ok: true, reason: '' };
+  }
+
+  function serializeState(state) {
+    const grid = [];
+    for (let y = 0; y < HEIGHT; y += 1) {
+      const row = [];
+      for (let x = 0; x < WIDTH; x += 1) {
+        const cell = state.grid[y][x];
+        row.push(cell ? { type: cell.type, used: !!cell.used, hp: cell.hp } : null);
+      }
+      grid.push(row);
+    }
+    return {
+      version: SAVE_VERSION,
+      state: {
+        gold: state.gold,
+        mana: state.mana,
+        demonHp: state.demonHp,
+        danger: state.danger,
+        buzz: state.buzz,
+        wave: state.wave,
+        score: state.score,
+        kills: state.kills,
+        openedChests: state.openedChests,
+        escapedCount: state.escapedCount,
+        grid,
+        log: state.log.slice(-MAX_LOG).map(function (entry) {
+          return { wave: entry.wave, turn: entry.turn, text: entry.text };
+        })
+      }
+    };
+  }
+
+  function finiteNumber(value) {
+    return typeof value === 'number' && Number.isFinite(value);
+  }
+
+  function nonNegativeNumber(value) {
+    return finiteNumber(value) && value >= 0;
+  }
+
+  function deserializeState(raw) {
+    let payload = raw;
+    if (typeof raw === 'string') {
+      try {
+        payload = JSON.parse(raw);
+      } catch (error) {
+        return null;
+      }
+    }
+    if (!payload || typeof payload !== 'object' || payload.version !== SAVE_VERSION) return null;
+    const saved = payload.state;
+    if (!saved || typeof saved !== 'object') return null;
+
+    const numericFields = ['gold', 'mana', 'danger', 'buzz', 'score', 'kills', 'openedChests', 'escapedCount'];
+    for (const field of numericFields) {
+      if (!nonNegativeNumber(saved[field])) return null;
+    }
+    if (!Number.isInteger(saved.wave) || saved.wave < 1 || saved.wave > 3) return null;
+    if (!Number.isInteger(saved.demonHp) || saved.demonHp < 1 || saved.demonHp > 3) return null;
+    if (!Array.isArray(saved.grid) || saved.grid.length !== HEIGHT) return null;
+    if (!Array.isArray(saved.log)) return null;
+
+    const grid = createEmptyGrid();
+    for (let y = 0; y < HEIGHT; y += 1) {
+      const row = saved.grid[y];
+      if (!Array.isArray(row) || row.length !== WIDTH) return null;
+      for (let x = 0; x < WIDTH; x += 1) {
+        const savedCell = row[x];
+        if (savedCell === null) continue;
+        if (!savedCell || typeof savedCell !== 'object') return null;
+        const def = TILE_TYPES[savedCell.type];
+        if (!def || !def.palette || isFixedCell(x, y)) return null;
+        if (typeof savedCell.used !== 'boolean' || !nonNegativeNumber(savedCell.hp)) return null;
+        grid[y][x] = { type: savedCell.type, used: savedCell.used, hp: savedCell.hp };
+      }
+    }
+    if (!isReachable(grid, ENTRANCE, BOSS_ROOM)) return null;
+
+    const log = [];
+    for (const entry of saved.log) {
+      if (!entry || typeof entry !== 'object' || typeof entry.text !== 'string') return null;
+      if (!finiteNumber(entry.wave) || !finiteNumber(entry.turn)) return null;
+      log.push({ wave: entry.wave, turn: entry.turn, text: entry.text });
+    }
+
+    const restored = createInitialState();
+    restored.gold = saved.gold;
+    restored.mana = saved.mana;
+    restored.demonHp = saved.demonHp;
+    restored.danger = saved.danger;
+    restored.buzz = saved.buzz;
+    restored.wave = saved.wave;
+    restored.score = saved.score;
+    restored.kills = saved.kills;
+    restored.openedChests = saved.openedChests;
+    restored.escapedCount = saved.escapedCount;
+    restored.grid = grid;
+    restored.log = log.slice(-MAX_LOG);
+    restored.phase = 'placement';
+    restored.turn = 0;
+    restored.heroes = [];
+    restored.partyRetreating = false;
+    restored.roarUsed = false;
+    restored.result = null;
+    return restored;
+  }
+
+  function saveGame(state, storage) {
+    if (!storage) return false;
+    try {
+      storage.setItem(SAVE_KEY, JSON.stringify(serializeState(state)));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function loadGame(storage) {
+    if (!storage) return null;
+    try {
+      const raw = storage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      return deserializeState(raw);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function clearSave(storage) {
+    if (!storage) return false;
+    try {
+      storage.removeItem(SAVE_KEY);
+      return true;
+    } catch (error) {
+      return false;
+    }
   }
 
   function manhattan(a, b) {
@@ -651,6 +790,16 @@
     const resultTitle = document.getElementById('result-title');
     const resultDetail = document.getElementById('result-detail');
     const restartButton = document.getElementById('restart-button');
+    const continueDialog = document.getElementById('continue-dialog');
+    const continueButton = document.getElementById('continue-button');
+    const newGameButton = document.getElementById('new-game-button');
+    let storage = null;
+    try {
+      storage = window.localStorage;
+    } catch (error) {
+      storage = null;
+    }
+    let lastPhase = state.phase;
 
     function el(tagName, className, text) {
       const node = document.createElement(tagName);
@@ -818,7 +967,14 @@
       }
     }
 
+    function persistTransition() {
+      if (lastPhase === 'invasion' && state.phase === 'placement') saveGame(state, storage);
+      if (state.phase === 'ended') clearSave(storage);
+      lastPhase = state.phase;
+    }
+
     function render() {
+      persistTransition();
       renderTopbar();
       renderGrid();
       renderPalette();
@@ -847,12 +1003,36 @@
         window.clearInterval(timer);
         timer = null;
       }
+      clearSave(storage);
       state = createInitialState();
       selectedType = 'pit';
+      lastPhase = state.phase;
       render();
     });
 
-    render();
+    const savedState = loadGame(storage);
+    if (savedState && continueDialog) {
+      continueDialog.addEventListener('cancel', function (event) {
+        event.preventDefault();
+      });
+      continueButton.addEventListener('click', function () {
+        state = savedState;
+        selectedType = 'pit';
+        lastPhase = state.phase;
+        render();
+      });
+      newGameButton.addEventListener('click', function () {
+        clearSave(storage);
+        state = createInitialState();
+        selectedType = 'pit';
+        lastPhase = state.phase;
+        render();
+      });
+      render();
+      if (!continueDialog.open) continueDialog.showModal();
+    } else {
+      render();
+    }
   }
 
   const api = {
@@ -874,6 +1054,13 @@
     isReachable,
     canPlaceAt,
     placeTile,
+    SAVE_VERSION,
+    SAVE_KEY,
+    serializeState,
+    deserializeState,
+    saveGame,
+    loadGame,
+    clearSave,
     createHero,
     createParty,
     startInvasion,
