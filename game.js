@@ -121,7 +121,7 @@
       escapedCount: 0,
       log: []
     };
-    addLog(state, '魔王業を開始した。初期資金は150G。');
+    addLog(state, '本日もおもてなしダンジョン開店準備を始めます。初期資金は150G。');
     return state;
   }
 
@@ -234,7 +234,7 @@
     const def = TILE_TYPES[type];
     state.grid[y][x] = makeCell(type);
     state.gold -= def.cost;
-    addLog(state, def.name + 'を配置した（-' + def.cost + 'G）。');
+    addLog(state, def.name + 'をご用意いたしました（-' + def.cost + 'G）。');
     return { ok: true, reason: '' };
   }
 
@@ -256,7 +256,7 @@
     const refund = Math.floor(def.cost / 2);
     state.grid[y][x] = null;
     state.gold += refund;
-    addLog(state, def.name + 'を撤去した（+' + refund + 'G返金）。');
+    addLog(state, def.name + 'を片付けました（+' + refund + 'G返金）。');
     return { ok: true, reason: '', refund };
   }
 
@@ -440,7 +440,7 @@
   function startInvasion(state) {
     if (state.phase !== 'placement') return false;
     if (!isReachable(state.grid, ENTRANCE, BOSS_ROOM)) {
-      addLog(state, '通路が塞がれているため侵攻を開始できない。');
+      addLog(state, '通路が塞がれており、お客様をご案内できません。');
       return false;
     }
     state.heroes = createParty(state);
@@ -449,7 +449,7 @@
     state.partyRetreating = false;
     state.roarUsed = false;
     const members = state.heroes.map(function (h) { return h.name; }).join('、');
-    addLog(state, '第' + state.wave + 'ウェーブ：' + members + 'が侵入した。');
+    addLog(state, '第' + state.wave + 'ウェーブ：' + members + 'のお客様がご来店されました。');
     return true;
   }
 
@@ -483,8 +483,8 @@
     state.gold += 25;
     state.mana += 10;
     state.kills += 1;
-    const cause = source === 'roar' ? '魔王の咆哮' : source === 'goblin' ? 'ゴブリン' : '罠';
-    addLog(state, hero.name + 'を倒した。' + cause + 'の戦利品として金+25、魔力+10。');
+    const cause = source === 'roar' ? '魔王のご挨拶' : source === 'goblin' ? 'ゴブリン従業員' : '罠';
+    addLog(state, hero.name + 'のお客様は力尽きました。' + cause + 'によるおもてなしの成果として金+25、魔力+10。');
   }
 
   function openChest(state, hero, cell) {
@@ -495,10 +495,10 @@
     state.openedChests += 1;
     hero.satisfied += 1;
     hero.stopped = Math.max(hero.stopped, 1);
-    addLog(state, hero.name + 'が宝箱に目がくらんだ。金-15、口コミ+1。');
+    addLog(state, hero.name + 'のお客様、宝箱に夢中です。金-15、口コミ+1。');
     if (hero.className === 'rogue' || hero.className === 'novice') {
       hero.retreating = true;
-      addLog(state, hero.name + 'は満足して帰路を意識し始めた。');
+      addLog(state, hero.name + 'のお客様はご満足のご様子。お帰りの気配です。');
     }
     return true;
   }
@@ -518,7 +518,7 @@
     if (averageRatio < 0.35 || votes >= Math.ceil(active.length / 2)) {
       state.partyRetreating = true;
       for (const hero of active) hero.retreating = true;
-      addLog(state, '勇者パーティの撤退が始まった。');
+      addLog(state, 'お客様方がお帰りになり始めました（撤退開始）。');
     }
     return state.partyRetreating;
   }
@@ -536,14 +536,14 @@
 
     if (outcome === 'wipe') {
       state.danger += 2;
-      addLog(state, '勇者パーティを全滅させた。危険度+2。');
+      addLog(state, 'お客様全員をもてなし尽くしました（全滅）。危険度+2。');
     } else if (outcome === 'retreat') {
       state.danger = Math.max(1, state.danger - 1);
       state.buzz += 1;
-      addLog(state, '勇者たちは土産話を持って撤退した。口コミ+1、危険度-1。');
+      addLog(state, 'お客様は土産話をお持ち帰りになりました（撤退）。口コミが広がりました ★+1、危険度-1。');
     } else if (outcome === 'reached') {
       state.demonHp -= 1;
-      addLog(state, '勇者が魔王の間に到達した。魔王HP-1。');
+      addLog(state, 'お客様がコンシェルジュカウンターへ到達されました。魔王HP-1。');
     }
 
     state.heroes = [];
@@ -552,14 +552,14 @@
       state.phase = 'ended';
       state.result = 'gameover';
       state.score = calcScore(state);
-      addLog(state, '魔王は倒れた。ゲームオーバー。');
+      addLog(state, '魔王は倒れました。店じまいです（ゲームオーバー）。');
       return state.result;
     }
     if (state.wave >= 3) {
       state.phase = 'ended';
       state.result = 'clear';
       state.score = calcScore(state);
-      addLog(state, '3ウェーブを生き残った。ダンジョン経営は成功だ。');
+      addLog(state, '3ウェーブの営業をやり遂げました。ダンジョン経営は大成功です。');
       return state.result;
     }
     state.wave += 1;
@@ -579,9 +579,9 @@
     state.escapedCount += 1;
     if (hero.className === 'novice') {
       state.gold += 30;
-      addLog(state, '見習い勇者が土産代を置いて帰った。金+30。');
+      addLog(state, '見習い勇者のお客様、土産代を置いてお帰りになりました。金+30。');
     } else {
-      addLog(state, hero.name + 'が入口から脱出した。');
+      addLog(state, hero.name + 'のお客様がお帰りになりました（撤退）。');
     }
   }
 
@@ -660,7 +660,7 @@
       hero.y = step.y;
     }
     const healed = healHero(ally, 10);
-    if (healed > 0) addLog(state, '僧侶が後退しながら' + ally.name + 'を' + healed + '回復した。');
+    if (healed > 0) addLog(state, '僧侶のお客様、後ずさりしながら' + ally.name + 'を' + healed + '回復されました。');
     return true;
   }
 
@@ -683,9 +683,9 @@
     target.cell.hp -= hero.attack + 6;
     if (target.cell.hp <= 0) {
       state.grid[target.y][target.x] = null;
-      addLog(state, '魔法使いが2マス先のゴブリン詰所を焼き払った。');
+      addLog(state, '魔法使いのお客様が2マス先のゴブリン詰所を焼き払いました。');
     } else {
-      addLog(state, '魔法使いがゴブリン詰所を遠距離攻撃した。');
+      addLog(state, '魔法使いのお客様がゴブリン詰所を遠距離攻撃されました。');
     }
     return true;
   }
@@ -694,7 +694,7 @@
     if (!hero.alive || hero.escaped) return;
     if (samePos(hero, BOSS_ROOM)) {
       hero.reached = true;
-      addLog(state, hero.name + 'が魔王の間に踏み込んだ。');
+      addLog(state, hero.name + 'のお客様がコンシェルジュカウンターに踏み込まれました。');
       finishWave(state, 'reached');
       return;
     }
@@ -704,9 +704,9 @@
     if (cell.type === 'pit' && !cell.used) {
       cell.used = true;
       const damage = damageHero(state, hero, 38, 'trap');
-      if (damage > 0) addLog(state, hero.name + 'が落とし穴に落ちた。' + damage + 'ダメージ。');
+      if (damage > 0) addLog(state, hero.name + 'のお客様、落とし穴へご案内いたしました（' + damage + 'ダメージ）。');
     } else if (cell.type === 'poison') {
-      if (hero.poisoned <= 0) addLog(state, hero.name + 'が毒霧を吸い込んだ。');
+      if (hero.poisoned <= 0) addLog(state, hero.name + 'のお客様、毒霧の香りをお吸みになりました。');
       hero.poisoned = Math.max(hero.poisoned, 3);
     } else if (cell.type === 'chest') {
       openChest(state, hero, cell);
@@ -716,9 +716,9 @@
       if (!hero.usedSprings.includes(key)) {
         hero.usedSprings.push(key);
         state.buzz += 1;
-        addLog(state, hero.name + 'が回復の泉で' + healed + '回復した。口コミ+1。');
+        addLog(state, hero.name + 'のお客様、回復の泉で' + healed + '回復されました。口コミが広がりました ★+1。');
       } else if (healed > 0) {
-        addLog(state, hero.name + 'が回復の泉で' + healed + '回復した。');
+        addLog(state, hero.name + 'のお客様、回復の泉で' + healed + '回復されました。');
       }
     }
   }
@@ -738,7 +738,7 @@
 
     if (hero.stopped > 0) {
       hero.stopped -= 1;
-      addLog(state, hero.name + 'は足止めされて動けない。');
+      addLog(state, hero.name + 'のお客様は足止めの真っ最中です。');
       return;
     }
 
@@ -749,7 +749,7 @@
     }
     const step = chooseNextStep(state, hero, target);
     if (!step) {
-      addLog(state, hero.name + 'は進路を見失った。');
+      addLog(state, hero.name + 'のお客様、館内で道に迷われています。');
       return;
     }
     hero.x = step.x;
@@ -765,7 +765,7 @@
         for (const hero of activeHeroes(state)) {
           if (manhattan({ x, y }, hero) === 1) {
             const damage = damageHero(state, hero, 8, 'goblin');
-            if (damage > 0 && hero.alive) addLog(state, 'ゴブリンが' + hero.name + 'に' + damage + 'ダメージ。');
+            if (damage > 0 && hero.alive) addLog(state, 'ゴブリン従業員が' + hero.name + 'のお客様にご挨拶（' + damage + 'ダメージ）。');
           }
         }
       }
@@ -777,7 +777,7 @@
       if (hero.poisoned <= 0) continue;
       hero.poisoned -= 1;
       const damage = damageHero(state, hero, 7, 'poison');
-      if (damage > 0 && hero.alive) addLog(state, hero.name + 'が毒に侵された。' + damage + 'ダメージ。');
+      if (damage > 0 && hero.alive) addLog(state, hero.name + 'のお客様、毒が回っております（' + damage + 'ダメージ）。');
     }
   }
 
@@ -805,7 +805,7 @@
       hero.stopped = Math.max(hero.stopped, 1);
       damageHero(state, hero, 12, 'roar');
     }
-    addLog(state, '魔王の咆哮が響いた。全勇者に12ダメージ、足止め1ターン。');
+    addLog(state, '魔王がご挨拶いたしました（咆哮）。全員に12ダメージ、足止め1ターン。');
     evaluateRetreat(state);
     checkWaveEnd(state);
     return true;
@@ -841,6 +841,13 @@
       storage = null;
     }
     let lastPhase = state.phase;
+    let tileElements = [];
+    let poppedCells = new Set();
+    const heroLayer = el('div', 'hero-layer');
+    const heroTokens = new Map();
+    const heroHpSnapshot = new Map();
+    let usedSnapshot = new Set();
+    if (gridElement) gridElement.append(heroLayer);
 
     function el(tagName, className, text) {
       const node = document.createElement(tagName);
@@ -863,13 +870,29 @@
         const item = el('div', 'stat');
         item.append(el('span', 'stat-label', pair[0]));
         item.append(el('strong', 'stat-value', String(pair[1])));
+        if (pair[0] === '危険度') {
+          const meter = el('span', 'stat-meter');
+          for (let i = 0; i < 8; i += 1) {
+            const pip = el('span', 'pip' + (i < Math.min(state.danger, 8) ? ' on' : ''));
+            meter.append(pip);
+          }
+          item.append(meter);
+        }
+        if (pair[0] === '口コミ') {
+          const stars = el('span', 'stat-stars');
+          const lit = Math.min(state.buzz, 5);
+          for (let i = 0; i < 5; i += 1) {
+            stars.append(el('span', i < lit ? '' : 'star-off', '★'));
+          }
+          item.append(stars);
+        }
         topbar.append(item);
       }
     }
 
     function tileDescription(x, y) {
-      if (samePos({ x, y }, ENTRANCE)) return '入口';
-      if (samePos({ x, y }, BOSS_ROOM)) return '魔王の間';
+      if (samePos({ x, y }, ENTRANCE)) return '入口（玄関）';
+      if (samePos({ x, y }, BOSS_ROOM)) return '魔王の間（コンシェルジュカウンター）';
       const cell = state.grid[y][x];
       if (!cell) return '空きマス';
       const def = TILE_TYPES[cell.type];
@@ -891,7 +914,12 @@
     }
 
     function renderGrid() {
-      gridElement.textContent = '';
+      for (const old of gridElement.querySelectorAll('.tile')) old.remove();
+      tileElements = [];
+      for (let y = 0; y < HEIGHT; y += 1) {
+        tileElements.push([]);
+        for (let x = 0; x < WIDTH; x += 1) tileElements[y].push(null);
+      }
       for (let y = 0; y < HEIGHT; y += 1) {
         for (let x = 0; x < WIDTH; x += 1) {
           const cell = state.grid[y][x];
@@ -924,14 +952,7 @@
             tile.append(el('span', 'tile-note', '済'));
           }
 
-          const heroesHere = state.heroes.filter(function (hero) {
-            return hero.alive && !hero.escaped && !hero.reached && hero.x === x && hero.y === y;
-          });
-          if (heroesHere.length) {
-            const stack = el('span', 'hero-stack');
-            for (const hero of heroesHere) stack.append(createHeroToken(hero));
-            tile.append(stack);
-          }
+          if (cell && cell.used && poppedCells.has(keyOf(x, y))) tile.classList.add('tile-pop');
 
           tile.addEventListener('click', function () {
             if (state.phase !== 'placement') return;
@@ -939,9 +960,89 @@
             if (!result.ok) addLog(state, result.reason);
             render();
           });
+          tileElements[y][x] = tile;
           gridElement.append(tile);
         }
       }
+    }
+
+    function heroTargetPosition(hero, index) {
+      const tile = tileElements[hero.y] && tileElements[hero.y][hero.x];
+      if (!tile) return null;
+      const size = 22;
+      const dx = (index % 2) * 13;
+      const dy = Math.floor(index / 2) * 15;
+      return {
+        x: tile.offsetLeft + tile.offsetWidth / 2 - size / 2 - 6 + dx,
+        y: tile.offsetTop + tile.offsetHeight - size - 3 - dy
+      };
+    }
+
+    function spawnFloat(x, y, text, healed) {
+      const float = el('span', 'float-damage' + (healed ? ' heal' : ''), text);
+      float.style.left = x + 'px';
+      float.style.top = y + 'px';
+      heroLayer.append(float);
+      float.addEventListener('animationend', function () { float.remove(); });
+      window.setTimeout(function () { float.remove(); }, 1200);
+    }
+
+    function updateHeroes() {
+      const active = state.heroes.filter(function (hero) {
+        return hero.alive && !hero.escaped && !hero.reached;
+      });
+      const perTile = new Map();
+      const seen = new Set();
+      for (const hero of active) {
+        const key = keyOf(hero.x, hero.y);
+        const index = perTile.get(key) || 0;
+        perTile.set(key, index + 1);
+        const pos = heroTargetPosition(hero, index);
+        if (!pos) continue;
+        seen.add(hero.id);
+        let token = heroTokens.get(hero.id);
+        if (!token) {
+          token = createHeroToken(hero);
+          token.classList.add('uf-hero');
+          heroTokens.set(hero.id, token);
+          heroLayer.append(token);
+          token.style.transform = 'translate(' + pos.x + 'px,' + pos.y + 'px)';
+          token.getBoundingClientRect();
+        } else {
+          const fill = token.querySelector('.hero-hp-fill');
+          if (fill) fill.style.inlineSize = Math.max(0, Math.round(hero.hp / hero.maxHp * 100)) + '%';
+          token.title = hero.name + ' HP ' + hero.hp + '/' + hero.maxHp;
+        }
+        token.style.transform = 'translate(' + pos.x + 'px,' + pos.y + 'px)';
+
+        const prevHp = heroHpSnapshot.get(hero.id);
+        if (prevHp !== undefined && prevHp !== hero.hp) {
+          const diff = hero.hp - prevHp;
+          const label = diff < 0 ? String(diff) : '+' + diff;
+          spawnFloat(pos.x + 4, pos.y - 6, label, diff > 0);
+        }
+        heroHpSnapshot.set(hero.id, hero.hp);
+      }
+      for (const entry of heroTokens) {
+        if (!seen.has(entry[0])) {
+          entry[1].remove();
+          heroTokens.delete(entry[0]);
+        }
+      }
+      for (const id of Array.from(heroHpSnapshot.keys())) {
+        if (!state.heroes.some(function (hero) { return hero.id === id; })) heroHpSnapshot.delete(id);
+      }
+    }
+
+    function snapshotUsedCells() {
+      const used = new Set();
+      for (let y = 0; y < HEIGHT; y += 1) {
+        for (let x = 0; x < WIDTH; x += 1) {
+          const cell = state.grid[y][x];
+          if (cell && cell.used) used.add(keyOf(x, y));
+        }
+      }
+      return used;
     }
 
     function renderPalette() {
@@ -971,24 +1072,26 @@
 
     function renderControls() {
       if (state.phase === 'placement') {
-        phaseButton.textContent = '侵攻開始';
+        phaseButton.textContent = '開店する（お客様ご来店）';
         phaseButton.disabled = false;
       } else if (state.phase === 'invasion') {
-        phaseButton.textContent = '侵攻中';
+        phaseButton.textContent = '営業中（お客様ご来店中）';
         phaseButton.disabled = true;
       } else {
-        phaseButton.textContent = '終了';
+        phaseButton.textContent = '本日の営業終了';
         phaseButton.disabled = true;
       }
-      roarButton.textContent = '魔王の咆哮（魔力20）';
+      roarButton.textContent = '魔王のご挨拶（咆哮・魔力20）';
       roarButton.disabled = state.phase !== 'invasion' || state.roarUsed || state.mana < 20;
     }
 
     function renderLog() {
       logList.textContent = '';
       const entries = state.log.slice(-8).reverse();
+      let first = true;
       for (const entry of entries) {
-        const item = el('li', 'log-entry');
+        const item = el('li', 'log-entry' + (first ? ' fresh' : ''));
+        first = false;
         const meta = entry.turn > 0 ? 'W' + entry.wave + ' T' + entry.turn : 'W' + entry.wave;
         item.append(el('span', 'log-meta', meta));
         item.append(el('span', 'log-text', entry.text));
@@ -999,8 +1102,8 @@
     function renderResult() {
       if (state.phase !== 'ended') return;
       const clear = state.result === 'clear';
-      resultTitle.textContent = clear ? 'クリア' : 'ゲームオーバー';
-      resultDetail.textContent = 'スコア ' + state.score + '（残金' + state.gold + '、魔力' + state.mana + '、討伐' + state.kills + '）';
+      resultTitle.textContent = clear ? '営業成功（クリア）' : '店じまい（ゲームオーバー）';
+      resultDetail.textContent = '今期のスコア ' + state.score + '（残金' + state.gold + '、魔力' + state.mana + '、お見送り' + state.kills + '）';
       if (!resultDialog.open) resultDialog.showModal();
     }
 
@@ -1024,8 +1127,15 @@
 
     function render() {
       persistTransition();
+      const currentUsed = snapshotUsedCells();
+      poppedCells = new Set();
+      for (const key of currentUsed) {
+        if (!usedSnapshot.has(key)) poppedCells.add(key);
+      }
+      usedSnapshot = currentUsed;
       renderTopbar();
       renderGrid();
+      updateHeroes();
       renderPalette();
       renderControls();
       renderLog();
@@ -1039,9 +1149,20 @@
     });
 
     roarButton.addEventListener('click', function () {
-      if (!useRoar(state)) addLog(state, '咆哮はまだ使えない。');
+      if (!useRoar(state)) {
+        addLog(state, 'ご挨拶（咆哮）はまだ使えません。');
+      } else if (gridElement) {
+        gridElement.classList.remove('shake');
+        void gridElement.offsetWidth;
+        gridElement.classList.add('shake');
+      }
       render();
     });
+    if (gridElement) {
+      gridElement.addEventListener('animationend', function (event) {
+        if (event.target === gridElement) gridElement.classList.remove('shake');
+      });
+    }
 
     resultDialog.addEventListener('cancel', function (event) {
       event.preventDefault();
@@ -1056,6 +1177,11 @@
       state = createInitialState();
       selectedType = 'pit';
       lastPhase = state.phase;
+      heroTokens.clear();
+      heroLayer.textContent = '';
+      heroHpSnapshot.clear();
+      usedSnapshot = snapshotUsedCells();
+      poppedCells = new Set();
       render();
     });
 
@@ -1067,6 +1193,11 @@
       state = nextState;
       selectedType = 'pit';
       lastPhase = state.phase;
+      heroTokens.clear();
+      heroLayer.textContent = '';
+      heroHpSnapshot.clear();
+      usedSnapshot = snapshotUsedCells();
+      poppedCells = new Set();
       if (appShell) appShell.hidden = false;
       if (titleScreen) titleScreen.classList.add('is-hidden');
       render();

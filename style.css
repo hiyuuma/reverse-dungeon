@@ -787,8 +787,28 @@ h2 {
 }
 
 .log-text {
+  position: relative;
   min-inline-size: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  border-start-start-radius: 4px;
+  background: linear-gradient(180deg, #FFFFFF, #FFF6EA);
+  box-shadow: 0 1px 3px rgba(170, 110, 60, 0.1);
   color: var(--ink);
+}
+
+.log-text::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -5px;
+  inset-block-start: 8px;
+  inline-size: 8px;
+  block-size: 8px;
+  background: #FFFFFF;
+  border-block-end: 1px solid var(--line-soft);
+  border-inline-start: 1px solid var(--line-soft);
+  transform: rotate(45deg);
 }
 
 /* ---------- dialogs ---------- */
@@ -954,4 +974,41 @@ dialog form {
   .title-card {
     padding: 14px;
   }
+}
+
+/* ---------- hero overlay layer ---------- */
+
+.hero-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.uf-hero {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  inline-size: 22px;
+  transition: transform 300ms ease-in-out;
+  filter: drop-shadow(0 1px 1px rgba(120, 70, 30, 0.45));
+}
+
+.uf-hero .hero-symbol {
+  inline-size: 20px;
+  block-size: 20px;
+  margin-inline: auto;
+}
+
+.uf-hero .hero-hp {
+  inline-size: 100%;
+}
+
+.hero-layer {
+  overflow: clip;
+}
+
+html,
+body {
+  overflow-x: clip;
 }
