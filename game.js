@@ -17,6 +17,7 @@
   const MAX_LOG = 100;
   const SAVE_VERSION = 1;
   const SAVE_KEY = 'reverse-dungeon-save-v1';
+  const rewardFxQueue = [];
 
   const TILE_TYPES = {
     pit: {
@@ -501,6 +502,7 @@
     state.gold += 30;
     state.mana += 10;
     state.kills += 1;
+    rewardFxQueue.push({ x: hero.x, y: hero.y });
     const cause = source === 'roar' ? '魔王のご挨拶' : source === 'goblin' ? 'ゴブリン従業員' : '罠';
     addLog(state, hero.name + 'のお客様は力尽きました。' + cause + 'によるおもてなしの成果として金+30、魔力+10。');
   }
@@ -863,6 +865,15 @@
     let lastPhase = state.phase;
     let tileElements = [];
     let poppedCells = new Set();
+    let placementFxKey = null;
+    let invalidFxKey = null;
+    let displayedGold = null;
+    let goldAnimationFrame = null;
+    let goldAnimationTarget = null;
+    let goldValueElement = null;
+    let goldStatElement = null;
+    let goldGlowUntil = 0;
+    let lastDemonHp = state.demonHp;
     const heroLayer = el('div', 'hero-layer');
     const heroTokens = new Map();
     const heroHpSnapshot = new Map();
@@ -874,6 +885,144 @@
       if (className) node.className = className;
       if (text !== undefined) node.textContent = text;
       return node;
+    }
+
+    function motionReduced() {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function updateGoldDisplay() {
+      if (!goldValueElement) return;
+      if (displayedGold === null) {
+        displayedGold = state.gold;
+        goldAnimationTarget = state.gold;
+        goldValueElement.textContent = state.gold + 'G';
+        return;
+      }
+      if (displayedGold === state.gold) {
+        goldAnimationTarget = state.gold;
+        goldValueElement.textContent = state.gold + 'G';
+        return;
+      }
+      if (goldAnimationFrame !== null && goldAnimationTarget === state.gold) {
+        goldValueElement.textContent = displayedGold + 'G';
+        return;
+      }
+      if (goldAnimationFrame !== null) window.cancelAnimationFrame(goldAnimationFrame);
+
+      const start = displayedGold;
+      const target = state.gold;
+      goldAnimationTarget = target;
+      if (target > start) {
+        goldGlowUntil = window.performance.now() + 700;
+        if (goldStatElement) {
+          goldStatElement.classList.add('stat-gold-gain');
+          const glowingStat = goldStatElement;
+          window.setTimeout(function () { glowingStat.classList.remove('stat-gold-gain'); }, 710);
+        }
+      }
+      if (motionReduced()) {
+        displayedGold = target;
+        goldAnimationFrame = null;
+        goldValueElement.textContent = target + 'G';
+        return;
+      }
+      const duration = Math.min(700, 360 + Math.abs(target - start) * 4);
+      const startedAt = window.performance.now();
+      const step = function (now) {
+        if (!goldValueElement) return;
+        const progress = Math.min(1, (now - startedAt) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        displayedGold = Math.round(start + (target - start) * eased);
+        goldValueElement.textContent = displayedGold + 'G';
+        if (progress < 1) {
+          goldAnimationFrame = window.requestAnimationFrame(step);
+        } else {
+          displayedGold = target;
+          goldAnimationFrame = null;
+          goldValueElement.textContent = target + 'G';
+        }
+      };
+      goldAnimationFrame = window.requestAnimationFrame(step);
+    }
+
+    function spawnSparkles(tile) {
+      if (!tile || motionReduced()) return;
+      for (let i = 0; i < 6; i += 1) {
+        const sparkle = el('span', 'sparkle');
+        const baseX = tile.offsetLeft + tile.offsetWidth * (0.25 + Math.random() * 0.5);
+        const baseY = tile.offsetTop + tile.offsetHeight * (0.25 + Math.random() * 0.5);
+        sparkle.style.left = baseX + 'px';
+        sparkle.style.top = baseY + 'px';
+        sparkle.style.setProperty('--sx', (Math.random() * 30 - 15).toFixed(1) + 'px');
+        sparkle.style.setProperty('--sy', (-10 - Math.random() * 20).toFixed(1) + 'px');
+        sparkle.style.setProperty('--sd', (360 + Math.random() * 220).toFixed(0) + 'ms');
+        heroLayer.append(sparkle);
+        window.setTimeout(function () { sparkle.remove(); }, 650);
+      }
+    }
+
+    function spawnConfetti() {
+      if (motionReduced()) return;
+      const overlay = el('div', 'confetti-overlay');
+      overlay.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 10; i += 1) {
+        const piece = el('span', 'confetti-piece');
+        piece.style.left = (8 + Math.random() * 84).toFixed(1) + '%';
+        piece.style.setProperty('--drift', (Math.random() * 70 - 35).toFixed(1) + 'px');
+        piece.style.setProperty('--spin', (Math.random() * 180 - 90).toFixed(0) + 'deg');
+        piece.style.setProperty('--delay', (Math.random() * 120).toFixed(0) + 'ms');
+        overlay.append(piece);
+      }
+      document.body.append(overlay);
+      window.setTimeout(function () { overlay.remove(); }, 1250);
+    }
+
+    function flashBossDamage() {
+      let flash = document.querySelector('.boss-flash');
+      if (!flash) {
+        flash = el('div', 'boss-flash');
+        flash.setAttribute('aria-hidden', 'true');
+        document.body.append(flash);
+      }
+      flash.classList.remove('active');
+      void flash.offsetWidth;
+      flash.classList.add('active');
+    }
+
+    function spawnCoinFlight(x, y) {
+      if (motionReduced()) return;
+      const tile = tileElements[y] && tileElements[y][x];
+      const target = goldStatElement;
+      if (!tile || !target) return;
+      const sourceRect = tile.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const startX = sourceRect.left + sourceRect.width / 2;
+      const startY = sourceRect.top + sourceRect.height / 2;
+      const endX = targetRect.left + targetRect.width / 2;
+      const endY = targetRect.top + targetRect.height / 2;
+      const coin = el('span', 'coin-flight');
+      coin.setAttribute('aria-hidden', 'true');
+      coin.style.left = startX + 'px';
+      coin.style.top = startY + 'px';
+      coin.style.setProperty('--coin-dx', (endX - startX).toFixed(1) + 'px');
+      coin.style.setProperty('--coin-dy', (endY - startY).toFixed(1) + 'px');
+      document.body.append(coin);
+      window.setTimeout(function () { coin.remove(); }, 900);
+    }
+
+    function resetTransientFx() {
+      placementFxKey = null;
+      invalidFxKey = null;
+      displayedGold = null;
+      goldAnimationTarget = null;
+      goldGlowUntil = 0;
+      lastDemonHp = state.demonHp;
+      rewardFxQueue.length = 0;
+      if (goldAnimationFrame !== null) {
+        window.cancelAnimationFrame(goldAnimationFrame);
+        goldAnimationFrame = null;
+      }
     }
 
     function appendArt(container, imageDef, fallbackHtml, extraClass) {
@@ -910,7 +1059,15 @@
       for (const pair of stats) {
         const item = el('div', 'stat');
         item.append(el('span', 'stat-label', pair[0]));
-        item.append(el('strong', 'stat-value', String(pair[1])));
+        const value = el('strong', 'stat-value', pair[0] === '金' ? '' : String(pair[1]));
+        item.append(value);
+        if (pair[0] === '金') {
+          item.classList.add('stat-gold');
+          if (window.performance.now() < goldGlowUntil) item.classList.add('stat-gold-gain');
+          goldStatElement = item;
+          goldValueElement = value;
+          updateGoldDisplay();
+        }
         if (pair[0] === '危険度') {
           const meter = el('span', 'stat-meter');
           for (let i = 0; i < 8; i += 1) {
@@ -998,12 +1155,35 @@
           tile.addEventListener('click', function () {
             if (state.phase !== 'placement') return;
             const result = cell ? removeTile(state, x, y) : placeTile(state, x, y, selectedType);
-            if (!result.ok) addLog(state, result.reason);
+            if (!result.ok) {
+              addLog(state, result.reason);
+              invalidFxKey = keyOf(x, y);
+            } else if (!cell) {
+              placementFxKey = keyOf(x, y);
+            }
             render();
           });
           tileElements[y][x] = tile;
           gridElement.append(tile);
         }
+      }
+    }
+
+    function applyTileFx() {
+      if (invalidFxKey) {
+        const pos = posOfKey(invalidFxKey);
+        const tile = tileElements[pos.y] && tileElements[pos.y][pos.x];
+        if (tile) tile.classList.add('tile-invalid');
+        invalidFxKey = null;
+      }
+      if (placementFxKey) {
+        const pos = posOfKey(placementFxKey);
+        const tile = tileElements[pos.y] && tileElements[pos.y][pos.x];
+        if (tile) {
+          tile.classList.add('tile-placed');
+          spawnSparkles(tile);
+        }
+        placementFxKey = null;
       }
     }
 
@@ -1019,8 +1199,8 @@
       };
     }
 
-    function spawnFloat(x, y, text, healed) {
-      const float = el('span', 'float-damage' + (healed ? ' heal' : ''), text);
+    function spawnFloat(x, y, text, healed, heavy) {
+      const float = el('span', 'float-damage' + (healed ? ' heal' : '') + (heavy ? ' heavy' : ''), text);
       float.style.left = x + 'px';
       float.style.top = y + 'px';
       heroLayer.append(float);
@@ -1029,6 +1209,10 @@
     }
 
     function updateHeroes() {
+      while (rewardFxQueue.length) {
+        const rewardPos = rewardFxQueue.shift();
+        spawnCoinFlight(rewardPos.x, rewardPos.y);
+      }
       const active = state.heroes.filter(function (hero) {
         return hero.alive && !hero.escaped && !hero.reached;
       });
@@ -1060,7 +1244,7 @@
         if (prevHp !== undefined && prevHp !== hero.hp) {
           const diff = hero.hp - prevHp;
           const label = diff < 0 ? String(diff) : '+' + diff;
-          spawnFloat(pos.x + 4, pos.y - 6, label, diff > 0);
+          spawnFloat(pos.x + 4, pos.y - 6, label, diff > 0, diff <= -30);
         }
         heroHpSnapshot.set(hero.id, hero.hp);
       }
@@ -1161,13 +1345,21 @@
     }
 
     function persistTransition() {
-      if (lastPhase === 'invasion' && state.phase === 'placement') saveGame(state, storage);
+      const enteredPlacement = lastPhase === 'invasion' && state.phase === 'placement';
+      if (enteredPlacement) saveGame(state, storage);
       if (state.phase === 'ended') clearSave(storage);
       lastPhase = state.phase;
+      if (enteredPlacement) spawnConfetti();
+    }
+
+    function syncDemonHpFx() {
+      if (state.demonHp < lastDemonHp) flashBossDamage();
+      lastDemonHp = state.demonHp;
     }
 
     function render() {
       persistTransition();
+      syncDemonHpFx();
       const currentUsed = snapshotUsedCells();
       poppedCells = new Set();
       for (const key of currentUsed) {
@@ -1176,6 +1368,7 @@
       usedSnapshot = currentUsed;
       renderTopbar();
       renderGrid();
+      applyTileFx();
       updateHeroes();
       renderPalette();
       renderControls();
@@ -1223,6 +1416,7 @@
       heroHpSnapshot.clear();
       usedSnapshot = snapshotUsedCells();
       poppedCells = new Set();
+      resetTransientFx();
       render();
     });
 
@@ -1239,6 +1433,7 @@
       heroHpSnapshot.clear();
       usedSnapshot = snapshotUsedCells();
       poppedCells = new Set();
+      resetTransientFx();
       if (appShell) appShell.hidden = false;
       if (titleScreen) titleScreen.classList.add('is-hidden');
       render();
