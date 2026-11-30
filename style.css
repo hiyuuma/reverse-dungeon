@@ -704,6 +704,18 @@ h2 {
   border-radius: inherit;
 }
 
+/* warm inner edge so the cream illustration backgrounds sit into the tile */
+.tile-marker::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 82, 44, 0.1),
+    inset 0 0 10px rgba(130, 88, 45, 0.1);
+  pointer-events: none;
+}
+
 .tile-marker .art-fallback svg {
   display: block;
   inline-size: 72%;
@@ -715,16 +727,21 @@ h2 {
   position: absolute;
   inset-inline: 3px;
   inset-block-end: 3px;
-  padding: 1px 2px;
+  padding: 1px 4px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(255, 253, 246, 0.78);
-  color: var(--ink-soft);
-  font-size: 0.5rem;
+  background: rgba(255, 252, 245, 0.9);
+  color: #6B4E37;
+  font-size: 0.54rem;
+  font-weight: 700;
   letter-spacing: 0.02em;
-  line-height: 1.25;
+  line-height: 1.3;
   text-align: center;
   white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  box-shadow:
+    inset 0 0 0 1px rgba(215, 166, 79, 0.3),
+    0 1px 2px rgba(120, 80, 40, 0.14);
   pointer-events: none;
 }
 
@@ -769,8 +786,11 @@ h2 {
 }
 
 .hero-token {
+  position: relative;
   display: grid;
   justify-items: center;
+  inline-size: 20px;
+  margin-inline: auto;
   min-inline-size: 0;
 }
 
@@ -783,9 +803,9 @@ h2 {
   border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 50%;
   box-shadow:
-    0 0 0 1.5px rgba(255, 253, 246, 0.9),
-    0 0 0 3px rgba(90, 60, 40, 0.16),
-    0 1px 3px rgba(120, 75, 40, 0.35);
+    0 0 0 1.5px rgba(255, 253, 246, 0.92),
+    0 0 0 3px rgba(80, 52, 32, 0.16),
+    0 1px 3px rgba(110, 68, 34, 0.42);
 }
 
 .hero-art {
@@ -806,16 +826,21 @@ h2 {
 .hero-mage .hero-symbol { background: #DAC6EE; }
 .hero-novice .hero-symbol { background: #B9E6D2; }
 
+/* HP badge rides inside the bottom of the portrait so stacked tokens
+   do not drag bars across each other's faces */
 .hero-hp {
+  position: absolute;
+  inset-inline: 3px;
+  inset-block-end: 2px;
   display: block;
-  inline-size: 100%;
+  inline-size: auto;
   block-size: 4px;
-  margin-block-start: 2px;
+  margin: 0;
   border-radius: 999px;
-  background: var(--hero-hp-bg);
+  background: rgba(38, 26, 18, 0.52);
   box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.6),
-    inset 0 1px 1px rgba(60, 40, 25, 0.25);
+    0 0 0 1px rgba(255, 253, 246, 0.75),
+    inset 0 1px 1px rgba(20, 12, 8, 0.4);
   overflow: clip;
 }
 
@@ -858,8 +883,8 @@ h2 {
 
 @keyframes float-up-heavy {
   0% { opacity: 0; transform: translateY(5px) scale(0.85); }
-  15% { opacity: 1; transform: translateY(-3px) scale(1.34); }
-  100% { opacity: 0; transform: translateY(-30px) scale(1.12); }
+  15% { opacity: 1; transform: translateY(-3px) scale(1.26); }
+  100% { opacity: 0; transform: translateY(-30px) scale(1.08); }
 }
 
 @keyframes float-up {
@@ -931,6 +956,16 @@ h2 {
 
 .palette-item.selected .palette-name {
   color: var(--wine-dark);
+}
+
+.palette-item.selected .palette-cost {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, #FBE8C6, #F2D69C);
+  color: #6E4B16;
+}
+
+.palette-item.selected .palette-description {
+  color: var(--ink-soft);
 }
 
 .palette-item.selected .palette-symbol {
@@ -1266,7 +1301,7 @@ dialog form button {
 }
 
 .uf-hero .hero-hp {
-  inline-size: 100%;
+  inline-size: auto;
 }
 
 /* ---------- v1.3 juice ---------- */
@@ -1301,8 +1336,8 @@ dialog form button {
   border-radius: 50%;
   background: #FFF4B8;
   box-shadow:
-    0 0 4px #FFE384,
-    0 0 9px rgba(215, 166, 79, 0.8);
+    0 0 3px #FFE384,
+    0 0 7px rgba(215, 166, 79, 0.6);
   pointer-events: none;
   animation: sparkle-fly var(--sd, 520ms) ease-out forwards;
 }
@@ -1327,7 +1362,7 @@ dialog form button {
 
 @keyframes gold-glow {
   0% { filter: brightness(1); }
-  30% { filter: brightness(1.45); }
+  30% { filter: brightness(1.3); }
   100% { filter: brightness(1); }
 }
 
@@ -1361,17 +1396,17 @@ dialog form button {
   inset: 0;
   z-index: 65;
   opacity: 0;
-  box-shadow: inset 0 0 34px 10px rgba(190, 24, 44, 0.58);
+  box-shadow: inset 0 0 26px 8px rgba(190, 24, 44, 0.44);
   pointer-events: none;
 }
 
 .boss-flash.active {
-  animation: boss-edge-flash 380ms ease-out;
+  animation: boss-edge-flash 340ms ease-out;
 }
 
 @keyframes boss-edge-flash {
   0% { opacity: 0; }
-  18% { opacity: 1; }
+  15% { opacity: 0.85; }
   100% { opacity: 0; }
 }
 
@@ -1492,7 +1527,12 @@ dialog form button {
     display: none;
   }
 
-  .hero-symbol {
+  .hero-token {
+    inline-size: 16px;
+  }
+
+  .hero-symbol,
+  .uf-hero .hero-symbol {
     inline-size: 16px;
     block-size: 16px;
   }
@@ -1503,7 +1543,9 @@ dialog form button {
   }
 
   .hero-hp {
-    block-size: 4px;
+    inset-inline: 2px;
+    inset-block-end: 1px;
+    block-size: 3px;
   }
 
   .log-list {
