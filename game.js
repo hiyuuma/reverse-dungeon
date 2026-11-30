@@ -44,6 +44,21 @@
     }
   };
 
+  const ICONS = {
+    pit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l2.5-2M20 7l-2.5-2M5.5 17.5L4 19M18.5 17.5L20 19" stroke="#8B6547" stroke-width="1.3" fill="none" stroke-linecap="round"/><ellipse cx="12" cy="12.5" rx="8.5" ry="6" fill="#6B4A33"/><ellipse cx="12" cy="11.8" rx="6.4" ry="4.4" fill="#38241A"/></svg>',
+    poison: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="1.5" fill="#D9C1EC"/><circle cx="17.5" cy="6.5" r="1.2" fill="#D9C1EC"/><circle cx="9" cy="13" r="4" fill="#B78FD4"/><circle cx="14" cy="11" r="5" fill="#C9A6E2"/><circle cx="17.5" cy="14.5" r="3.4" fill="#B78FD4"/><circle cx="10.5" cy="11.5" r="1" fill="#EAD9F6"/><circle cx="15" cy="13.5" r="1.2" fill="#EAD9F6"/></svg>',
+    chest: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5C4 7.5 7.5 5.5 12 5.5s8 2 8 6v1H4z" fill="#C08351"/><rect x="4" y="12.5" width="16" height="7" rx="1.4" fill="#A0673B"/><rect x="4" y="11.4" width="16" height="2.2" fill="#E8B93D"/><rect x="10.6" y="11.4" width="2.8" height="4.6" rx="0.9" fill="#F5D876"/><circle cx="12" cy="13.8" r="0.8" fill="#8A5F3D"/></svg>',
+    goblin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 11L2.6 8.3 5.4 13z" fill="#6AAF56"/><path d="M17.5 11l3.9-2.7L18.6 13z" fill="#6AAF56"/><circle cx="12" cy="13.2" r="6" fill="#7FBF6A"/><circle cx="9.8" cy="12.4" r="1" fill="#2E4A26"/><circle cx="14.2" cy="12.4" r="1" fill="#2E4A26"/><path d="M9.6 15.6q2.4 1.7 4.8 0" stroke="#2E4A26" fill="none" stroke-width="1.1" stroke-linecap="round"/><path d="M10.2 19.4l1.8-1.3 1.8 1.3-1.8 1.3z" fill="#E2634F"/></svg>',
+    spring: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c1.6 2.6 2.6 4.1 2.6 5.6a2.6 2.6 0 1 1-5.2 0c0-1.5 1-3 2.6-5.6z" fill="#5FBFD3"/><path d="M6.5 9.5q1-1.6 2.2-2.2M17.5 9.5q-1-1.6-2.2-2.2" stroke="#5FBFD3" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="12" cy="16.4" rx="7.2" ry="3.6" fill="#8FD8E6"/><ellipse cx="12" cy="15.8" rx="4.6" ry="2" fill="#CFF2F8"/></svg>',
+    entrance: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="1.6" fill="#B98A5F"/><rect x="8" y="6" width="8" height="14" rx="1" fill="#8A5F3D"/><circle cx="14.4" cy="13" r="1" fill="#F5D876"/><path d="M4 20.4h16" stroke="#8A5F3D" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    boss: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 11.6a2.8 2.8 0 0 1 5.6 0z" fill="#F5D876"/><rect x="11.6" y="7.8" width="0.9" height="1.6" fill="#B98A2F"/><circle cx="12.05" cy="7.4" r="1" fill="#B98A2F"/><rect x="8.2" y="11.6" width="7.6" height="0.9" rx="0.4" fill="#B98A2F"/><rect x="4" y="13" width="16" height="7" rx="1.2" fill="#C97F5F"/><rect x="4" y="13" width="16" height="2" rx="1" fill="#E8A183"/></svg>',
+    warrior: '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)"><rect x="10.8" y="2.5" width="2.4" height="12" rx="1.2" fill="#8A97A5"/><path d="M12 2l-1.4 1.8h2.8z" fill="#8A97A5"/><rect x="8" y="14" width="8" height="2.2" rx="1" fill="#B8423A"/><rect x="10.9" y="16" width="2.2" height="5" rx="1" fill="#5A3A28"/></g></svg>',
+    priest: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="11" y="8.5" width="2.2" height="12.5" rx="1.1" fill="#5A3A28"/><circle cx="12.1" cy="6.8" r="3.4" fill="none" stroke="#C78A2E" stroke-width="1.8"/><circle cx="12.1" cy="6.8" r="1.3" fill="#315F8C"/></svg>',
+    rogue: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4 0-6.6 3.6-6.6 8.2V20h13.2v-8.8c0-4.6-2.6-8.2-6.6-8.2z" fill="#A88432"/><ellipse cx="12" cy="11.6" rx="4" ry="3.6" fill="#3A2A1E"/><circle cx="10.3" cy="11.2" r="0.9" fill="#F5D876"/><circle cx="13.7" cy="11.2" r="0.9" fill="#F5D876"/></svg>',
+    mage: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l5 10.5H7z" fill="#6E4A9E"/><ellipse cx="12" cy="14.6" rx="8" ry="2.7" fill="#5A3886"/><rect x="8.4" y="10.4" width="7.2" height="2.1" fill="#C78A2E"/></svg>',
+    novice: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.6v5c0 5-3 8.5-7 10.4-4-1.9-7-5.4-7-10.4v-5z" fill="#3E9670"/><path d="M12 5.6l4.5 1.7v3.5c0 3.4-2 5.9-4.5 7.3-2.5-1.4-4.5-3.9-4.5-7.3V7.3z" fill="#DFF2E9"/></svg>'
+  };
+
   const HERO_CLASSES = {
     warrior: {
       name: '戦士', personality: '突撃', symbol: '戦', baseHp: 72, attack: 12,
@@ -865,7 +880,8 @@
     function createHeroToken(hero) {
       const token = el('span', 'hero-token hero-' + hero.className);
       token.title = hero.name + ' HP ' + hero.hp + '/' + hero.maxHp;
-      const symbol = el('span', 'hero-symbol', hero.symbol);
+      const symbol = el('span', 'hero-symbol');
+      symbol.innerHTML = ICONS[hero.className] || '';
       const bar = el('span', 'hero-hp');
       const fill = el('span', 'hero-hp-fill');
       fill.style.inlineSize = Math.max(0, Math.round(hero.hp / hero.maxHp * 100)) + '%';
@@ -894,11 +910,13 @@
           }
 
           const marker = el('span', 'tile-marker');
-          if (samePos({ x, y }, ENTRANCE)) marker.textContent = '入';
-          else if (samePos({ x, y }, BOSS_ROOM)) marker.textContent = '魔';
-          else if (cell) marker.textContent = TILE_TYPES[cell.type].symbol;
-          else marker.textContent = '';
+          if (samePos({ x, y }, ENTRANCE)) marker.innerHTML = ICONS.entrance;
+          else if (samePos({ x, y }, BOSS_ROOM)) marker.innerHTML = ICONS.boss;
+          else if (cell) marker.innerHTML = ICONS[cell.type] || '';
           tile.append(marker);
+
+          if (samePos({ x, y }, ENTRANCE)) tile.append(el('span', 'tile-caption', '玄関'));
+          else if (samePos({ x, y }, BOSS_ROOM)) tile.append(el('span', 'tile-caption', 'カウンター'));
 
           if (cell && cell.type === 'goblin') {
             tile.append(el('span', 'tile-note', 'HP' + cell.hp));
@@ -936,7 +954,9 @@
         button.classList.toggle('selected', selectedType === type);
         button.setAttribute('aria-pressed', selectedType === type ? 'true' : 'false');
         const heading = el('span', 'palette-heading');
-        heading.append(el('span', 'palette-symbol', def.symbol));
+        const symbolWrap = el('span', 'palette-symbol');
+        symbolWrap.innerHTML = ICONS[type] || '';
+        heading.append(symbolWrap);
         heading.append(el('span', 'palette-name', def.name));
         heading.append(el('span', 'palette-cost', def.cost + 'G'));
         button.append(heading);
