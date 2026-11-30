@@ -29,13 +29,13 @@ test('到達可能性: 壁で塞ぐと到達不可になる', function () {
   assert.strictEqual(game.isReachable(grid, game.ENTRANCE, game.BOSS_ROOM), false);
 });
 
-test('経済: 勇者を倒すと金+25、魔力+10される', function () {
+test('経済: 勇者を倒すと金+30、魔力+10される', function () {
   const state = game.createInitialState();
   const hero = game.createHero('warrior', 0, 1);
   const beforeGold = state.gold;
   const beforeMana = state.mana;
   game.killHero(state, hero, 'trap');
-  assert.strictEqual(state.gold, beforeGold + 25);
+  assert.strictEqual(state.gold, beforeGold + 30);
   assert.strictEqual(state.mana, beforeMana + 10);
 });
 
@@ -67,11 +67,16 @@ test('撤退判定: 平均HP35%未満で撤退状態になる', function () {
 
 test('ウェーブ進行: 3ウェーブ完了でクリア判定になる', function () {
   const state = game.createInitialState();
+  const initialGold = state.gold;
   game.finishWave(state, 'wipe');
   assert.strictEqual(state.wave, 2);
+  assert.strictEqual(state.gold, initialGold + 40);
   game.finishWave(state, 'retreat');
   assert.strictEqual(state.wave, 3);
+  assert.strictEqual(state.gold, initialGold + 80);
+  const beforeFinalGold = state.gold;
   const result = game.finishWave(state, 'wipe');
+  assert.strictEqual(state.gold, beforeFinalGold);
   assert.strictEqual(result, 'clear');
   assert.strictEqual(state.phase, 'ended');
   assert.strictEqual(state.result, 'clear');

@@ -103,7 +103,7 @@
       width: WIDTH,
       height: HEIGHT,
       grid: createEmptyGrid(),
-      gold: 150,
+      gold: 300,
       mana: 0,
       demonHp: 3,
       danger: 1,
@@ -121,7 +121,7 @@
       escapedCount: 0,
       log: []
     };
-    addLog(state, '本日もおもてなしダンジョン開店準備を始めます。初期資金は150G。');
+    addLog(state, '本日もおもてなしダンジョン開店準備を始めます。初期資金は300G。');
     return state;
   }
 
@@ -480,11 +480,11 @@
     if (!hero.alive) return;
     hero.alive = false;
     hero.hp = 0;
-    state.gold += 25;
+    state.gold += 30;
     state.mana += 10;
     state.kills += 1;
     const cause = source === 'roar' ? '魔王のご挨拶' : source === 'goblin' ? 'ゴブリン従業員' : '罠';
-    addLog(state, hero.name + 'のお客様は力尽きました。' + cause + 'によるおもてなしの成果として金+25、魔力+10。');
+    addLog(state, hero.name + 'のお客様は力尽きました。' + cause + 'によるおもてなしの成果として金+30、魔力+10。');
   }
 
   function openChest(state, hero, cell) {
@@ -562,6 +562,8 @@
       addLog(state, '3ウェーブの営業をやり遂げました。ダンジョン経営は大成功です。');
       return state.result;
     }
+    state.gold += 40;
+    addLog(state, '本日の営業ボーナス +40G を頂戴しました。');
     state.wave += 1;
     return null;
   }
